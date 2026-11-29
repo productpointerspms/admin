@@ -3,7 +3,7 @@
 import { adminRequest, useAdminResource } from "./admin-api";
 import { useState } from "react";
 import { CircleCheck, Clock3, Download, Edit, Eye, UserMinus, Users, UserRoundCheck, X } from "lucide-react";
-import { ActionMenu, Badge, DataTable, DetailRows, Metric, PageHeading, displayDate } from "./AdminUI";
+import { ActionMenu, Badge, DataTable, DetailRows, Field, Metric, PageHeading, displayDate } from "./AdminUI";
 import {
   PreviewDialog, PreviewFilters, PreviewInput, PreviewNotice, PreviewNotes, PreviewPagination, PreviewPerson, PreviewTabs,
   downloadPreviewCsv, usePreviewList, value,
@@ -13,11 +13,12 @@ import ui from "./preview.module.css";
 
 const decisions = ["Pending Review", "Shortlisted", "Accepted", "Rejected"] as const;
 type Decision = typeof decisions[number];
+const paymentStatuses = ["Paid", "Awaiting Payment", "Not requested"] as const;
 type Applicant = {
   id: string; name: string; email: string; applied: string;
-  interview: string; decision: Decision; payment: "Not requested" | "Awaiting Payment" | "Paid"; notes?: string;
+  interview: string; decision: Decision; payment: typeof paymentStatuses[number]; notes?: string;
 };
-type Learner = { id: string; name: string; email: string; enrolled: string; cohort: string | null; status: "Active" | "Inactive" };
+type Learner = { id: string; name: string; email: string; enrolled: string; cohort: string | null; cohortId?: string | null; status: "Active" | "Inactive" };
 
 type Modal =
   | { kind: "settings" }
@@ -27,16 +28,19 @@ type Modal =
 export function Apprenticeship() {
   const resource = useAdminResource<{
     applicants: Applicant[]; learners: Learner[];
+    cohorts?: { id: string; name: string }[];
     settings: { programme: string; cohort: string | null; capacity: number | null; fee: number };
   }>("apprenticeship");
   const applicants = resource.data?.applicants ?? [];
   const learners = resource.data?.learners ?? [];
   const settings = resource.data?.settings;
   const [view, setView] = useState("Applicants");
+  const [payment, setPayment] = useState("");
   const [modal, setModal] = useState<Modal | null>(null);
   const [feedback, setFeedback] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
-  const applicantsList = usePreviewList(applicants, (row) => row.name + " " + row.email, (row) => row.decision, (row) => row.applied);
+  const applicantsList = usePreviewList(applicants, (row) => row.name + " " + row.email, (row) => row.decision,
+    (row) => row.applied, (row) => !payment || row.payment === payment);
   const learnersList = usePreviewList(learners, (row) => row.name + " " + row.email, (row) => row.status, (row) => row.enrolled);
   const close = () => setModal(null);
   const finish = (message: string) => { close(); setFeedback(message); };
@@ -71,10 +75,20 @@ export function Apprenticeship() {
     <section className={`${styles.panel} ${ui.tablePanel}`} aria-label="Apprenticeship register">
       <div className={styles.panelHeader}>
         <PreviewTabs labels={["Applicants", "Learners"]} name="Apprenticeship views" selected={view} onSelect={(next) => { setView(next); setSelected([]); }} />
-        <p>Cohort: {settings.cohort || "Unassigned"}</p>
+        <p>Cohort: {settings.cohort || "No cohort configured"}</p>
       </div>
       {view === "Applicants" ? <>
-        <PreviewFilters list={applicantsList} placeholder="Search applicants…" statusLabel="Decisions" statuses={decisions} dateLabel="Application date" />
+        <PreviewFilters list={applicantsList} placeholder="Search applicants…" statusLabel="Decisions" statuses={decisions}
+          dateLabel="Application date" customDateRange>
+          <select aria-label="Payment status" className={styles.control} value={payment} onChange={event => {
+            setPayment(event.target.value);
+            setSelected([]);
+            applicantsList.setPage(1);
+          }}>
+            <option value="">All payments</option>
+            {paymentStatuses.map(status => <option key={status}>{status}</option>)}
+          </select>
+        </PreviewFilters>
         {selected.length > 0 && <div className={ui.filters}><strong>{selected.length} selected</strong>
           <button type="button" className={styles.smallButton} onClick={exportCurrent}>Export selected</button>
           <button type="button" className={styles.link} onClick={() => setSelected([])}>Clear selection</button>
@@ -96,7 +110,7 @@ export function Apprenticeship() {
         </DataTable>
         <PreviewPagination list={applicantsList} noun="applicants" />
       </> : <>
-        <PreviewFilters list={learnersList} placeholder="Search learners…" statusLabel="Statuses" statuses={["Active", "Inactive"]} dateLabel="Enrolment date" />
+        <PreviewFilters list={learnersList} placeholder="Search learners…" statusLabel="Statuses" statuses={["Active", "Inactive"]} dateLabel="Enrolment date" customDateRange />
         <DataTable caption="Apprenticeship learners" headings={["Learner", "Enrolled", "Cohort", "Status", "Actions"]}>
           {learnersList.rows.map((row) => <tr key={row.id}>
             <td><PreviewPerson name={row.name} email={row.email} open={() => setModal({ kind: "learner", learner: row })} /></td>
@@ -160,7 +174,10 @@ export function Apprenticeship() {
           const name = value(data, "name");
           const email = value(data, "email");
           if (!name || !email) return "Enter a name and email address.";
-          await adminRequest(`apprenticeship/learners/${learner.id}`, "PATCH", {name,email});
+          const cohortId = value(data, "cohortId");
+          await adminRequest(`apprenticeship/learners/${learner.id}`, "PATCH", {
+            name, email, ...(cohortId && cohortId !== learner.cohortId ? { cohortId } : {}),
+          });
         } else await adminRequest(`apprenticeship/learners/${learner.id}`, "PATCH", {active:modal.kind === "activate"});
         resource.reload();
         finish("Learner updated.");
@@ -168,6 +185,12 @@ export function Apprenticeship() {
       {modal.kind === "edit" ? <>
         <PreviewInput name="name" label="Full name" value={modal.learner.name} />
         <PreviewInput name="email" label="Email address" type="email" value={modal.learner.email} />
+        {resource.data?.cohorts && (resource.data.cohorts.length ? <Field label="Cohort">{id => (
+          <select id={id} className={styles.control} name="cohortId" defaultValue={modal.learner.cohortId ?? ""}>
+            <option value="" disabled>Choose a cohort</option>
+            {resource.data?.cohorts?.map(cohort => <option key={cohort.id} value={cohort.id}>{cohort.name}</option>)}
+          </select>
+        )}</Field> : <p className={styles.hint}>Create a PPIP cohort before assigning learners.</p>)}
       </> : modal.kind === "learner" ? <DetailRows items={[["Email", modal.learner.email], ["Cohort", modal.learner.cohort || "Unassigned"], ["Enrolled", displayDate(modal.learner.enrolled)], ["Status", modal.learner.status]]} />
         : <p>Change the learner’s active status for this enrolment.</p>}
     </PreviewDialog>}

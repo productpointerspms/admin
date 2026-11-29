@@ -2,6 +2,7 @@
 .actions { flex-wrap: wrap; }
 .filters { padding: 12px 16px; flex-wrap: wrap; border-top: 1px solid var(--admin-border); }
 .filters select, .pagination select { width: auto; }
+.filters .dateRange { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: end; gap: 10px; }
 .search { display: flex; align-items: center; gap: 8px; min-height: 38px; flex: 1 1 190px; max-width: 310px; padding: 0 11px; border: 1px solid var(--admin-border); border-radius: 7px; color: var(--admin-muted); }
 .search input { min-width: 0; width: 100%; padding: 7px 1px; }
 .pagination { justify-content: space-between; padding: 10px 16px; flex-wrap: wrap; color: var(--admin-muted); font-size: 12px; }

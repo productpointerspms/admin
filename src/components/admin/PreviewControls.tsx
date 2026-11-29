@@ -19,16 +19,23 @@ export function usePreviewList<T>(
   const [status, setStatus] = useState("");
   const [period, setPeriod] = useState("");
   const [sort, setSort] = useState("newest");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
   const [size, setSize] = useState(6);
   const [page, setPage] = useState(1);
   const latest = Math.max(0, ...records.map((record) => Date.parse(getDate(record)) || 0));
   const queryText = query.trim().toLowerCase();
-  const results = records.filter((record) => (
-    (!queryText || getText(record).toLowerCase().includes(queryText)) &&
-    (!status || getStatus(record) === status) &&
-    (!period || latest - Date.parse(getDate(record)) < Number(period) * day) &&
-    matchesExtra(record)
-  )).sort((first, second) => {
+  const rangeStart = startDate ? Date.parse(startDate) : -Infinity;
+  const rangeEnd = endDate ? Date.parse(endDate) + day : Infinity;
+  const results = records.filter((record) => {
+    const date = Date.parse(getDate(record));
+    // displayDate uses UTC. Match the displayed calendar day at both boundaries.
+    const matchesPeriod = period === "custom"
+      ? (!startDate && !endDate) || (date >= rangeStart && date < rangeEnd)
+      : !period || latest - date < Number(period) * day;
+    return (!queryText || getText(record).toLowerCase().includes(queryText)) &&
+      (!status || getStatus(record) === status) && matchesPeriod && matchesExtra(record);
+  }).sort((first, second) => {
     const difference = Date.parse(getDate(second)) - Date.parse(getDate(first));
     return sort === "newest" ? difference : -difference;
   });
@@ -38,10 +45,12 @@ export function usePreviewList<T>(
 
   return {
     results, rows: results.slice(start, start + size),
-    query, status, period, sort, size, pages, current, start,
+    query, status, period, startDate, endDate, sort, size, pages, current, start,
     setQuery: (next: string) => { setQuery(next); setPage(1); },
     setStatus: (next: string) => { setStatus(next); setPage(1); },
     setPeriod: (next: string) => { setPeriod(next); setPage(1); },
+    setStartDate: (next: string) => { setStartDate(next); setPage(1); },
+    setEndDate: (next: string) => { setEndDate(next); setPage(1); },
     setSort: (next: string) => { setSort(next); setPage(1); },
     setSize: (next: number) => { setSize(next); setPage(1); },
     setPage,
@@ -50,12 +59,13 @@ export function usePreviewList<T>(
 
 type List = ReturnType<typeof usePreviewList>;
 
-export function PreviewFilters({ list, placeholder, statusLabel, statuses, dateLabel, children }: {
+export function PreviewFilters({ list, placeholder, statusLabel, statuses, dateLabel, customDateRange = false, children }: {
   list: List;
   placeholder: string;
   statusLabel: string;
   statuses: readonly string[];
   dateLabel: string;
+  customDateRange?: boolean;
   children?: ReactNode;
 }) {
   return <div className={ui.filters}>
@@ -69,11 +79,24 @@ export function PreviewFilters({ list, placeholder, statusLabel, statuses, dateL
     </select>
     <select aria-label={dateLabel} className={styles.control} value={list.period} onChange={(event) => list.setPeriod(event.target.value)}>
       <option value="">{dateLabel}</option><option value="7">Latest 7 days of activity</option><option value="30">Latest 30 days of activity</option>
+      {customDateRange && <option value="custom">Custom date range</option>}
     </select>
     <select aria-label="Sort order" className={styles.control} value={list.sort} onChange={(event) => list.setSort(event.target.value)}>
       <option value="newest">Newest first</option><option value="oldest">Oldest first</option>
     </select>
     {children}
+    {customDateRange && list.period === "custom" && <div className={ui.dateRange}>
+      <Field label="From date">{id => (
+        <input id={id} type="date" className={styles.control} value={list.startDate} max={list.endDate || undefined}
+          onChange={event => list.setStartDate(event.target.value)} />
+      )}</Field>
+      <Field label="To date">{id => (
+        <input id={id} type="date" className={styles.control} value={list.endDate} min={list.startDate || undefined}
+          onChange={event => list.setEndDate(event.target.value)} />
+      )}</Field>
+      {list.startDate && list.endDate && list.startDate > list.endDate &&
+        <p role="alert" className={styles.error}>From date must be on or before To date.</p>}
+    </div>}
   </div>;
 }
 
