@@ -111,15 +111,15 @@
 textarea.control { min-height: 92px; resize: vertical; }
 .accountCard .control { background: transparent; min-height: 46px; }
 .passwordControl { position: relative; }
-.passwordControl .control { padding-inline-end: 68px; }
+.passwordControl .control { padding-inline-end: 56px; }
 .passwordToggle {
   position: absolute;
   inset-block: 1px;
   inset-inline-end: 5px;
-  min-width: 52px;
+  display: grid;
+  place-items: center;
+  width: 44px;
   color: var(--admin-purple);
-  font-size: 13px;
-  font-weight: 600;
   border-radius: 7px;
 }
 .passwordToggle:hover { background: var(--admin-purple-soft); }
