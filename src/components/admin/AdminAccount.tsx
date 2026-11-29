@@ -5,7 +5,7 @@ import {
 } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CircleCheck, LockKeyhole, MailCheck, ShieldCheck, type LucideIcon } from "lucide-react";
+import { CircleCheck, Eye, EyeOff, LockKeyhole, MailCheck, ShieldCheck, type LucideIcon } from "lucide-react";
 import { Badge, Field } from "./AdminUI";
 import { adminRequest, useAdminAction } from "./admin-api";
 import type { AdminRole } from "./ManagementData";
@@ -83,7 +83,7 @@ function PasswordControl({ visibilityLabel = "password", showToggle = true, ...i
     <button type="button" className={styles.passwordToggle} aria-controls={input.id}
       aria-label={`${visible ? "Hide" : "Show"} ${visibilityLabel}`}
       onClick={() => setVisible(current => !current)}>
-      {visible ? "Hide" : "Show"}
+      {visible ? <EyeOff size={18} aria-hidden /> : <Eye size={18} aria-hidden />}
     </button>
   </div>;
 }
