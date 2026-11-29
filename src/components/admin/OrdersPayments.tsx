@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CircleCheck, Clock3, CreditCard } from "lucide-react";
+import { CircleCheck, CreditCard } from "lucide-react";
 import { ResourceState, Badge, DataTable, DetailRows, Dialog, Metric, PageHeading, displayDate, money } from "./AdminUI";
 import { type Order } from "./ManagementData";
 import { useAdminResource } from "./admin-api";
@@ -11,15 +11,14 @@ const tones = { Successful: "green", Pending: "orange", Failed: "red", Refunded:
 
 export function OrdersPayments() {
   const resource = useAdminResource<Order[]>("orders");
-  const orders = resource.data ?? [];
+  const orders = (resource.data ?? []).filter(({ status }) => status !== "Pending");
   const [order, setOrder] = useState<Order | null>(null);
   return (
     <ResourceState {...resource}>
-      <PageHeading title="Orders & Payments" description="Track transactions from checkout to confirmation." />
-      <div className={styles.metrics}>
-        <Metric label="Total Orders" value={orders.length} detail="Recorded provider transactions" icon={CreditCard} />
+      <PageHeading title="Orders & Payments" description="Review completed and resolved payment attempts." />
+      <div className={styles.metrics} data-columns="2">
+        <Metric label="Total Orders" value={orders.length} detail="Provider transactions with a result" icon={CreditCard} />
         <Metric label="Successful Payments" value={orders.filter(({ status }) => status === "Successful").length} detail="Completed payments" icon={CircleCheck} tone="green" />
-        <Metric label="Pending Payments" value={orders.filter(({ status }) => status === "Pending").length} detail="Awaiting confirmation" icon={Clock3} tone="orange" />
       </div>
       <DataTable caption="Orders and payments" headings={["Ref", "Customer", "Product", "Type", "Amount", "Discount", "Status", "Date"]}>
         {orders.map((item) => <tr key={item.id}>

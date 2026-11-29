@@ -269,6 +269,7 @@ textarea.control { min-height: 92px; resize: vertical; }
 .pageHeading h1 { font-size: clamp(23px, 2.1vw, 29px); font-weight: 680; letter-spacing: -.045em; }
 .pageHeading p { color: var(--admin-muted); margin-top: 5px; }
 .metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; margin-bottom: 22px; }
+.metrics[data-columns="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .metrics[data-columns="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .metric {
   background: white;
