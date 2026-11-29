@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  createContext, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode,
+  createContext, useContext, useEffect, useRef, useState, type ComponentPropsWithRef, type FormEvent, type ReactNode,
 } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -69,6 +69,25 @@ function EmailField() {
   );
 }
 
+function PasswordControl({ visibilityLabel = "password", showToggle = true, ...input }: ComponentPropsWithRef<"input"> & {
+  visibilityLabel?: string;
+  showToggle?: boolean;
+}) {
+  const [visible, setVisible] = useState(false);
+  const control = <input {...input} type={visible ? "text" : "password"} className={styles.control}
+    autoCapitalize="none" autoCorrect="off" spellCheck={false} />;
+
+  if (!showToggle) return control;
+  return <div className={styles.passwordControl}>
+    {control}
+    <button type="button" className={styles.passwordToggle} aria-controls={input.id}
+      aria-label={`${visible ? "Hide" : "Show"} ${visibilityLabel}`}
+      onClick={() => setVisible(current => !current)}>
+      {visible ? "Hide" : "Show"}
+    </button>
+  </div>;
+}
+
 function SignIn() {
   const router = useRouter();
   const { notice, setNotice, setChallenge } = useAccount();
@@ -101,7 +120,7 @@ function SignIn() {
         {notice && <p className={styles.hint} role="status">{notice}</p>}
         <EmailField />
         <Field label="Password">{(id) => (
-          <input id={id} name="password" type="password" autoComplete="current-password" placeholder="Enter password" className={styles.control} required />
+          <PasswordControl id={id} name="password" autoComplete="current-password" placeholder="Enter password" required />
         )}</Field>
         <Link href="/admin/forgot-password" className={styles.link}>Forgot password?</Link>
         <label className={styles.option}><input type="checkbox" name="remember" />Remember me</label>
@@ -180,12 +199,12 @@ function PasswordForm({ setup = false, invited = false }: { setup?: boolean; inv
           )}</Field>
         </>}
         <Field label="Create password" hint="Use at least 8 characters.">{(id, hintId) => (
-          <input id={id} name="password" type="password" autoComplete="new-password" placeholder="Enter your password"
-            minLength={8} aria-describedby={hintId} className={styles.control} required />
+          <PasswordControl id={id} name="password" autoComplete="new-password" placeholder="Enter your password"
+            minLength={8} aria-describedby={hintId} required showToggle={setup} />
         )}</Field>
         <Field label="Confirm password">{(id) => (
-          <input id={id} ref={confirmation} type="password" autoComplete="new-password" placeholder="Re-enter your password"
-            aria-invalid={Boolean(error)} className={styles.control} required onChange={() => setError("")} />
+          <PasswordControl id={id} ref={confirmation} autoComplete="new-password" placeholder="Re-enter your password"
+            aria-invalid={Boolean(error)} required onChange={() => setError("")} showToggle={setup} visibilityLabel="password confirmation" />
         )}</Field>
         {setup && <>
           <label className={styles.option}><input type="checkbox" required />I agree to the Terms of Service and Privacy Policy.</label>
