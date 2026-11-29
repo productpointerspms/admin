@@ -110,6 +110,19 @@
 .control::placeholder { color: #817d8b; }
 textarea.control { min-height: 92px; resize: vertical; }
 .accountCard .control { background: transparent; min-height: 46px; }
+.passwordControl { position: relative; }
+.passwordControl .control { padding-inline-end: 68px; }
+.passwordToggle {
+  position: absolute;
+  inset-block: 1px;
+  inset-inline-end: 5px;
+  min-width: 52px;
+  color: var(--admin-purple);
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 7px;
+}
+.passwordToggle:hover { background: var(--admin-purple-soft); }
 .option { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; line-height: 1.5; }
 .option input { margin: 3px 0 0; accent-color: var(--admin-purple); }
 .infoBox { padding: 14px 15px; background: #f5f5f7; border-radius: 10px; }
